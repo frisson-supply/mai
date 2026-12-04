@@ -248,7 +248,7 @@ function isActive(href: string) {
 
             var loaderHasImages =
                 loaderWillPlay &&
-                document.querySelector("#page-loader [data-loader='image']") !== null;
+                document.querySelector("#page-loader [data-loader='cover']") !== null;
 
             if (!reducedMotion) {
                 gsap.set(document.querySelectorAll(".nav__clip > *"), {
