@@ -133,108 +133,144 @@
     }
 
     /* ── Page Loader ── */
+
+    /* ponytail: loader is homepage-only and the homepage is light — same tokens
+       body[data-page-theme="light"] uses, not a themed pair of rules */
     .page-loader {
-        color: var(--color-fg);
+        align-items: center;
+        color: var(--color-bg);
+        display: flex;
         height: 100dvh;
         inset: 0;
+        justify-content: center;
+        overflow: hidden;
         position: fixed;
         width: 100%;
         z-index: var(--z-loader);
     }
 
-    .page-loader-bar {
-        background-color: var(--color-fg);
-        height: 0.35em;
-        left: 0;
-        position: absolute;
-        right: 0;
-        top: 0;
-        transform: scale3d(0, 1, 1);
-        transform-origin: left center;
-        transform-style: preserve-3d;
-        width: 100%;
-    }
-
     .page-loader-bg {
-        background-color: var(--color-bg);
+        background-color: var(--color-bg-light);
         height: 100%;
         inset: 0;
         position: absolute;
         width: 100%;
     }
 
-    .page-loader-content {
-        align-items: center;
+    /* No align-items: the box must stretch to the row's height — its only child
+       is absolutely positioned, so centring collapses it to 0 and the growing
+       image never shows. */
+    .page-loader-h1 {
         display: flex;
-        flex-direction: column;
-        height: 100%;
+        font-size: var(--fs-display);
+        font-weight: var(--fw-normal);
         justify-content: center;
+        line-height: var(--lh-none);
         position: relative;
-        width: 100%;
+        white-space: nowrap;
         z-index: var(--z-overlay);
     }
 
-    .page-loader-name-base {
-        align-items: center;
+    /* Padding + negative margin so the 'y' descender isn't clipped by the
+       overflow that masks the letter stagger; the letters travel 130% to clear it. */
+    .page-loader-h1-start {
         display: flex;
-        gap: 0.3em;
-        opacity: 0.15;
+        justify-content: flex-end;
+        margin-bottom: -0.25em;
+        overflow: hidden;
+        padding-bottom: 0.25em;
     }
 
-    .page-loader-name-top {
-        align-items: center;
-        clip-path: inset(0% 100% 0% 0%);
+    .page-loader-h1-end {
         display: flex;
-        gap: 0.3em;
-        inset: 0;
-        position: absolute;
+        justify-content: flex-start;
+        margin-bottom: -0.25em;
+        overflow: hidden;
+        padding-bottom: 0.25em;
     }
 
-    .page-loader-role {
-        font-size: var(--fs-caption);
-        letter-spacing: 0.1em;
-        margin-bottom: var(--space-3xs);
-        opacity: 0.5;
-        text-transform: uppercase;
-    }
-
-    .page-loader-name-wrap {
-        font-size: var(--fs-label);
-        font-weight: var(--fw-normal);
-        letter-spacing: 0.05em;
-        line-height: var(--lh-none);
+    /* The rise runs in CSS, not GSAP: the loader paints before any script does, so
+       a JS entrance either flashes the finished name or starts visibly late. The
+       timeline waits out whatever is left of this, then takes the letters over. */
+    .page-loader-letter {
+        animation: page-loader-letter-in 1.25s cubic-bezier(0.87, 0, 0.13, 1) both;
+        display: block;
         position: relative;
     }
 
-    .page-loader-text {
-        font-size: var(--fs-caption);
-        letter-spacing: 0.1em;
-        margin-bottom: -0.25em;
-        opacity: 0;
-        padding-bottom: 0.25em;
-        position: absolute;
-        text-transform: uppercase;
-        white-space: nowrap;
+    @keyframes page-loader-letter-in {
+        from {
+            transform: translateY(130%);
+        }
+
+        to {
+            transform: translateY(0);
+        }
     }
 
-    .page-loader-text-wrap {
+    @media (prefers-reduced-motion: reduce) {
+        .page-loader-letter {
+            animation: none;
+        }
+    }
+
+    .page-loader-box {
         align-items: center;
-        bottom: 3.5em;
-        display: none;
-        flex-direction: column;
+        display: flex;
+        flex-flow: column;
         justify-content: center;
+        position: relative;
+        width: 0;
+    }
+
+    .page-loader-box-inner {
+        align-items: center;
+        display: flex;
+        height: 95%;
+        justify-content: center;
+        min-width: 1em;
+        position: relative;
+    }
+
+    .page-loader-growing-image {
+        align-items: center;
+        display: flex;
+        height: 100%;
+        justify-content: center;
+        overflow: hidden;
         position: absolute;
+        width: 0%;
     }
 
-    .page-loader-dot {
-        color: var(--color-accent);
+    .page-loader-growing-image-wrap {
+        height: 100%;
+        min-width: 1em;
+        position: absolute;
+        width: 100%;
     }
 
-    .page-loader-dot svg {
-        display: inline-block;
-        height: 0.6em;
-        vertical-align: middle;
-        width: auto;
+    .page-loader-cover-image,
+    .page-loader-cover-image-extra {
+        height: 100%;
+        inset: 0;
+        object-fit: cover;
+        pointer-events: none;
+        position: absolute;
+        /* stylelint-disable-next-line plugin/use-baseline -- widely supported, just not yet "widely available" by baseline's date cutoff */
+        user-select: none;
+        width: 100%;
+    }
+
+    .is-1 {
+        z-index: 3;
+    }
+
+    .is-2 {
+        z-index: 2;
+    }
+
+    .is-3 {
+        z-index: 1;
     }
 }
 

@@ -2,14 +2,20 @@
 import Layout from "@/layouts/layout.astro";
 import WorkCarousel from "@/components/work-carousel/work-carousel.astro";
 import { getSiteSettings, getHomeList } from "@/lib/queries";
+import { urlFor } from "@/lib/sanity";
 import styles from "./index.module.css";
 
 const settings = await getSiteSettings();
 const homeList = await getHomeList();
 const listItems = homeList?.items ?? [];
+
+const loaderImages = listItems
+    .filter((item) => item.project?.thumbnail)
+    .slice(0, 4)
+    .map((item) => urlFor(item.project!.thumbnail!).width(1600).url());
 ---
 
-<Layout title={settings?.siteTitle || "Mai"} namespace="home" pageTheme="light">
+<Layout title={settings?.siteTitle || "Mai"} namespace="home" pageTheme="light" loaderImages={loaderImages}>
     <h2 class={styles["cases-label"]} data-split="title">Cases</h2>
     <WorkCarousel items={listItems} />
 </Layout>
