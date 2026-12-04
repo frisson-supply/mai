@@ -2,7 +2,6 @@
 import "@/global.css";
 import styles from "./layout.module.css";
 import { getSiteSettings } from "@/lib/queries";
-import Icon from "@/components/icon/icon.astro";
 import Analytics from "@vercel/analytics/astro";
 import VisualEditing from "@/components/visual-editing/visual-editing";
 import { isPreviewMode } from "@/lib/preview";
@@ -13,6 +12,7 @@ interface Props {
     ogImage?: string;
     namespace?: string;
     pageTheme?: "light" | "dark";
+    loaderImages?: string[];
 }
 
 const {
@@ -21,6 +21,7 @@ const {
     ogImage,
     namespace,
     pageTheme = "dark",
+    loaderImages = [],
 } = Astro.props;
 const preview = isPreviewMode(Astro.cookies);
 const path = Astro.url.pathname;
@@ -30,7 +31,6 @@ const siteName = settings?.siteTitle ?? "Mai";
 const siteNameParts = siteName.split(" ");
 const siteFirstName = siteNameParts[0];
 const siteLastName = siteNameParts.slice(1).join(" ") || "";
-const siteRole = settings?.role ?? "";
 
 function isActive(href: string) {
     if (href === "/") return path === "/";
@@ -92,56 +92,66 @@ function isActive(href: string) {
         {
             path === "/" && (
                 <div id="page-loader" class={styles["page-loader"]}>
-                    <div class={styles["page-loader-bg"]} data-loader="bg">
+                    <div class={styles["page-loader-bg"]} data-loader="bg" />
+                    <div class={styles["page-loader-h1"]}>
                         <div
-                            class={styles["page-loader-bar"]}
-                            data-loader="bar"
-                        />
-                    </div>
-                    <div
-                        class={styles["page-loader-content"]}
-                        data-loader="content"
-                    >
-                        {siteRole && (
-                            <div class={styles["page-loader-role"]}>{siteRole}</div>
+                            class={styles["page-loader-h1-start"]}
+                            data-loader="h1-start"
+                        >
+                            {[...siteFirstName].map((char, i) => (
+                                <span
+                                    class={styles["page-loader-letter"]}
+                                    style={`animation-delay: ${i * 0.025}s`}
+                                >
+                                    {char}
+                                </span>
+                            ))}
+                        </div>
+                        {loaderImages.length > 0 && (
+                            <div class={styles["page-loader-box"]} data-loader="box">
+                                <div class={styles["page-loader-box-inner"]}>
+                                    <div
+                                        class={styles["page-loader-growing-image"]}
+                                        data-loader="growing-image"
+                                    >
+                                        <div class={styles["page-loader-growing-image-wrap"]}>
+                                            {loaderImages
+                                                .slice(1)
+                                                .reverse()
+                                                .map((src, i) => (
+                                                    <img
+                                                        src={src}
+                                                        alt=""
+                                                        data-loader="cover-extra"
+                                                        class={`${styles["page-loader-cover-image-extra"]} ${styles[`is-${i + 1}`]}`}
+                                                    />
+                                                ))}
+                                            <img
+                                                src={loaderImages[0]}
+                                                alt=""
+                                                data-loader="cover"
+                                                class={styles["page-loader-cover-image"]}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         )}
-                        <div class={styles["page-loader-name-wrap"]}>
-                            <span class={styles["page-loader-name-base"]}>
-                                <span>{siteFirstName}</span>
-                                {siteLastName && (
-                                    <span class={styles["page-loader-dot"]}>
-                                        <Icon name="nm-sphere-white" />
+                        {siteLastName && (
+                            <div
+                                class={styles["page-loader-h1-end"]}
+                                data-loader="h1-end"
+                            >
+                                {[...siteLastName].map((char, i) => (
+                                    <span
+                                        class={styles["page-loader-letter"]}
+                                        style={`animation-delay: ${(siteFirstName.length + i) * 0.025}s`}
+                                    >
+                                        {char}
                                     </span>
-                                )}
-                                {siteLastName && <span>{siteLastName}</span>}
-                            </span>
-                            <span
-                                class={styles["page-loader-name-top"]}
-                                data-loader="name-top"
-                            >
-                                <span>{siteFirstName}</span>
-                                {siteLastName && (
-                                    <span class={styles["page-loader-dot"]}>
-                                        <Icon name="nm-sphere-white" />
-                                    </span>
-                                )}
-                                {siteLastName && <span>{siteLastName}</span>}
-                            </span>
-                        </div>
-                        <div class={styles["page-loader-text-wrap"]}>
-                            <span
-                                class={styles["page-loader-text"]}
-                                data-loader-text="1"
-                            >
-                                Hold tight
-                            </span>
-                            <span
-                                class={styles["page-loader-text"]}
-                                data-loader-text="2"
-                            >
-                                Hi there!
-                            </span>
-                        </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             )
@@ -236,6 +246,10 @@ function isActive(href: string) {
                 document.getElementById("page-loader") &&
                 !sessionStorage.getItem("mai_loaded");
 
+            var loaderHasImages =
+                loaderWillPlay &&
+                document.querySelector("#page-loader [data-loader='image']") !== null;
+
             if (!reducedMotion) {
                 gsap.set(document.querySelectorAll(".nav__clip > *"), {
                     yPercent: 110,
@@ -254,7 +268,7 @@ function isActive(href: string) {
                     scale: 0.96,
                 });
                 gsap.set(document.querySelectorAll("[data-carousel-reveal]"), {
-                    autoAlpha: loaderWillPlay ? 1 : 0,
+                    autoAlpha: loaderHasImages ? 0 : (loaderWillPlay ? 1 : 0),
                 });
             }
 
@@ -307,6 +321,9 @@ function isActive(href: string) {
             // PAGE LOADER (homepage, first visit only)
             // -----------------------------------------
 
+            // Mirrors the Osmo Supply "Willem" loader: the name splits, a box
+            // grows between the halves, images hard-cut through it, then the
+            // image expands onto the carousel's first panel.
             function runLoader(onDone) {
                 var loader = document.getElementById("page-loader");
                 if (!loader) {
@@ -328,104 +345,243 @@ function isActive(href: string) {
                     return;
                 }
 
-                CustomEase.create("loader", "0.65, 0.01, 0.05, 0.99");
-                var bar = loader.querySelector("[data-loader='bar']");
                 var bg = loader.querySelector("[data-loader='bg']");
-                var content = loader.querySelector("[data-loader='content']");
-                var nameTop = loader.querySelector("[data-loader='name-top']");
-                var text1 = loader.querySelector("[data-loader-text='1']");
-                var text2 = loader.querySelector("[data-loader-text='2']");
+                var letters = loader.querySelectorAll(
+                    "[data-loader='h1-start'] > *, [data-loader='h1-end'] > *",
+                );
+                var h1Start = loader.querySelector("[data-loader='h1-start']");
+                var h1End = loader.querySelector("[data-loader='h1-end']");
+                var box = loader.querySelector("[data-loader='box']");
+                var growingImage = loader.querySelector(
+                    "[data-loader='growing-image']",
+                );
+                var coverExtras = loader.querySelectorAll(
+                    "[data-loader='cover-extra']",
+                );
 
-                if (!bar || !bg || !content || !nameTop || !text1 || !text2) {
+                if (!bg || !letters.length) {
+                    gsap.set(loader, { display: "none" });
                     onDone();
                     return;
                 }
 
-                var tl = gsap
-                    .timeline({
-                        defaults: { ease: "loader", duration: 3 },
-                        onComplete: onDone,
-                    })
-                    .to(bar, { scaleX: 1 })
-                    .to(nameTop, { clipPath: "inset(0% 0% 0% 0%)" }, "<")
-                    .to(content, { autoAlpha: 0, duration: 0.5 })
-                    .to(
-                        bar,
-                        {
-                            scaleX: 0,
-                            transformOrigin: "right center",
-                            duration: 0.5,
-                        },
-                        "<",
-                    )
-                    .add("hideContent", "<")
-                    .to(bg, { yPercent: -101, duration: 1 }, "hideContent")
-                    .set(loader, { display: "none" });
+                // The carousel's active panel is WebGL, and its DOM twin is clipped
+                // to 1px once the canvas takes over — so mirror the panel maths from
+                // work-carousel.astro instead of measuring the list.
+                function carouselPanelRect() {
+                    var canvas = document.querySelector(
+                        "[data-glass-carousel-canvas]",
+                    );
+                    if (!canvas) return null;
+                    var rect = canvas.getBoundingClientRect();
+                    if (!rect.width || !rect.height) return null;
 
-                if (typeof SplitText !== "undefined") {
-                    var split1 = new SplitText(text1, {
-                        type: "lines,chars",
-                        mask: "lines",
-                    });
-                    var split2 = new SplitText(text2, {
-                        type: "lines,chars",
-                        mask: "lines",
-                    });
-                    gsap.set([split1.chars, split2.chars], {
-                        autoAlpha: 0,
-                        yPercent: 125,
-                    });
-                    gsap.set([text1, text2], { autoAlpha: 1 });
-                    tl.to(
-                        split1.chars,
-                        {
-                            autoAlpha: 1,
-                            yPercent: 0,
-                            duration: 0.6,
-                            stagger: { each: 0.02 },
-                        },
+                    var images = document.querySelectorAll(
+                        "[data-glass-carousel-image]",
+                    );
+                    var widest = 0;
+                    var first = 0;
+                    for (var i = 0; i < images.length; i++) {
+                        var img = images[i];
+                        if (!img.naturalWidth || !img.naturalHeight) continue;
+                        var aspect = img.naturalWidth / img.naturalHeight;
+                        if (aspect > widest) widest = aspect;
+                        if (i === 0) first = aspect;
+                    }
+                    // Images still decoding — 16:9 is what every thumbnail so far is.
+                    if (!widest) widest = 16 / 9;
+                    if (!first) first = 16 / 9;
+
+                    var panelH = Math.min(
+                        rect.height * 0.35,
+                        (rect.width * 0.78) / widest,
+                    );
+                    var panelW = first * panelH;
+                    return {
+                        left: rect.left + rect.width / 2 - panelW / 2,
+                        top: rect.top + rect.height / 2 - panelH / 2,
+                        width: panelW,
+                        height: panelH,
+                    };
+                }
+
+                var target = null;
+                function resolveTarget() {
+                    if (!target) target = carouselPanelRect();
+                    return target;
+                }
+
+                // The letters' rise is a CSS animation that started at first paint —
+                // wait out whatever of it is left, then take them over.
+                var lastLetter = letters[letters.length - 1];
+                var letterAnims = lastLetter.getAnimations
+                    ? lastLetter.getAnimations()
+                    : [];
+                var lettersLeft = 0;
+                if (letterAnims.length) {
+                    var timing = letterAnims[0].effect.getComputedTiming();
+                    lettersLeft = Math.max(
                         0,
-                    );
-                    tl.to(
-                        split1.chars,
-                        {
-                            autoAlpha: 0,
-                            yPercent: -125,
-                            duration: 0.4,
-                            stagger: { each: 0.02 },
-                        },
-                        ">+=0.4",
-                    );
-                    tl.to(
-                        split2.chars,
-                        {
-                            autoAlpha: 1,
-                            yPercent: 0,
-                            duration: 0.6,
-                            stagger: { each: 0.02 },
-                        },
-                        "<",
-                    );
-                    tl.to(
-                        split2.chars,
-                        {
-                            autoAlpha: 0,
-                            yPercent: -125,
-                            duration: 0.4,
-                            stagger: { each: 0.02 },
-                        },
-                        "hideContent-=0.5",
+                        (timing.endTime - (letterAnims[0].currentTime || 0)) / 1000,
                     );
                 }
+
+                var tl = gsap.timeline({
+                    defaults: { ease: "expo.inOut" },
+                    delay: lettersLeft,
+                    onComplete: onDone,
+                });
+
+                // Hand the letters from the CSS animation to GSAP at their rest state.
+                tl.call(function () {
+                    for (var i = 0; i < letters.length; i++) {
+                        letters[i].style.animation = "none";
+                    }
+                    gsap.set(letters, { yPercent: 0 });
+                });
+
+                if (box && growingImage) {
+                    // Open the box at the cover image's own aspect so the intro reads
+                    // as the same landscape frame it later expands into. Sanity puts
+                    // the asset's dimensions in the filename, so this needs no decode.
+                    var cover = loader.querySelector("[data-loader='cover']");
+                    var dims = cover && cover.src.match(/-(\d+)x(\d+)\./);
+                    var coverAspect = dims
+                        ? Number(dims[1]) / Number(dims[2])
+                        : cover && cover.naturalHeight
+                          ? cover.naturalWidth / cover.naturalHeight
+                          : 16 / 9;
+                    // 0.95 = .page-loader-box-inner's height, in em of the h1
+                    var boxWidth = coverAspect * 0.95 + "em";
+                    gsap.set(
+                        [
+                            loader.querySelector("[data-loader='box'] > *"),
+                            growingImage.firstElementChild,
+                        ],
+                        { minWidth: boxWidth },
+                    );
+
+                    tl.fromTo(
+                        box,
+                        { width: "0em" },
+                        { width: boxWidth, duration: 1.25 },
+                        0,
+                    );
+                    tl.fromTo(
+                        growingImage,
+                        { width: "0%" },
+                        { width: "100%", duration: 1.25 },
+                        "<",
+                    );
+                    if (h1Start) {
+                        tl.fromTo(
+                            h1Start,
+                            { x: "0em" },
+                            { x: "-0.05em", duration: 1.25 },
+                            "<",
+                        );
+                    }
+                    if (h1End) {
+                        tl.fromTo(
+                            h1End,
+                            { x: "0em" },
+                            { x: "0.05em", duration: 1.25 },
+                            "<",
+                        );
+                    }
+                    if (coverExtras.length) {
+                        tl.fromTo(
+                            coverExtras,
+                            { opacity: 1 },
+                            {
+                                opacity: 0,
+                                duration: 0.05,
+                                ease: "none",
+                                stagger: 0.5,
+                            },
+                            "-=0.05",
+                        );
+                    }
+
+                    // Lift the image out of the flex row so it can fly to a
+                    // viewport rect of its own.
+                    tl.set(growingImage, {
+                        position: "fixed",
+                        left: function () {
+                            return growingImage.getBoundingClientRect().left;
+                        },
+                        top: function () {
+                            return growingImage.getBoundingClientRect().top;
+                        },
+                        width: function () {
+                            return growingImage.getBoundingClientRect().width;
+                        },
+                        height: function () {
+                            return growingImage.getBoundingClientRect().height;
+                        },
+                        zIndex: 2,
+                    });
+
+                    tl.to(
+                        growingImage,
+                        {
+                            left: function () {
+                                var t = resolveTarget();
+                                return t ? t.left : gsap.getProperty(growingImage, "left");
+                            },
+                            top: function () {
+                                var t = resolveTarget();
+                                return t ? t.top : gsap.getProperty(growingImage, "top");
+                            },
+                            width: function () {
+                                var t = resolveTarget();
+                                return t ? t.width : gsap.getProperty(growingImage, "width");
+                            },
+                            height: function () {
+                                var t = resolveTarget();
+                                return t ? t.height : gsap.getProperty(growingImage, "height");
+                            },
+                            duration: 2,
+                        },
+                        ">",
+                    );
+                }
+
+                // The box no longer shoves the name off-screen (the reference grows
+                // it to 110vw; we stop at a ~35%-height panel), so the letters exit.
+                tl.to(
+                    letters,
+                    {
+                        yPercent: -130,
+                        stagger: 0.025,
+                        duration: 0.8,
+                        ease: "expo.in",
+                    },
+                    box && growingImage ? "<" : ">",
+                );
+                tl.add("imageLanded");
+                // Uncover the page late, so the flying image doesn't spend a beat
+                // alone on an empty background before the carousel dissolves in.
+                tl.to(bg, { autoAlpha: 0, duration: 0.8 }, "imageLanded-=1");
+                tl.to(
+                    document.querySelectorAll("[data-carousel-reveal]"),
+                    { autoAlpha: 1, duration: 0.3 },
+                    "imageLanded-=0.3",
+                );
+                if (growingImage) {
+                    tl.to(
+                        growingImage,
+                        { autoAlpha: 0, duration: 0.3 },
+                        "imageLanded",
+                    );
+                }
+                tl.set(loader, { display: "none" });
             }
 
-            if (document.readyState === "loading") {
-                document.addEventListener("DOMContentLoaded", function () {
-                    runLoader(init);
-                });
-            } else {
-                runLoader(init);
-            }
+            // Not on DOMContentLoaded: that waits for every module script on the
+            // page, which is a visible blank beat now the letters start hidden.
+            // This script is last in <body>, so the loader markup is already parsed.
+            runLoader(init);
 
             window.addEventListener("pageshow", function (e) {
                 if (e.persisted) {
